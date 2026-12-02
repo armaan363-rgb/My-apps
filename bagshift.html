@@ -25,9 +25,9 @@ function check(){
   .then(function(r){return r.ok?r.text():Promise.reject()})
   .then(function(t){
     clearTimeout(tm);
-    if(t.indexOf('bs-shell')<0)return;
-    var app=extract(t);
+    var app=t.indexOf('bs-shell')>-1?extract(t):(/^\s*<!doctype html/i.test(t)&&/<\/html>\s*$/i.test(t)?t:null);
     if(!app||app.length<5000)return;
+    app=app.replace(/<script>\/\*bs-updater\*\/[\s\S]*?<\/script>\n?/,'');
     var h=hash(app),old=get(H)||hash(cached||emb);
     if(h===old)return;
     if(!set(K,app))return;
