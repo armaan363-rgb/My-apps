@@ -3,9 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>/*bs-updater*/
+(function(){
+var REMOTE='https://raw.githubusercontent.com/armaan363-rgb/My-apps/refs/heads/main/bagshift.html';
+var BS_BUILD='2026-12-02b';
+var K='bagshift-html',H='bagshift-hash',P='bagshift-updated';
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function del(k){try{localStorage.removeItem(k)}catch(e){}}
+function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+'-'+s.length}
+// escape hatch: open the page with #nocache to forget the stored copy
+if(location.hash==='#nocache'){del(K);del(H);del(P)}
+// 1. run the locally stored copy if there is one
+var cached=get(K);
+if(cached&&!window.__bsBoot&&/<head>/i.test(cached)){
+  window.__bsBoot=1;
+  document.open();
+  document.write(cached.replace(/<head>/i,'<head><script>window.__bsBoot=1<\/script>'));
+  document.close();
+  return;
+}
+// 2. look for a newer version online
+function check(){
+  if(navigator.onLine===false||!window.fetch)return;
+  var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort()},12000);
+  fetch(REMOTE+'?v='+Date.now(),{cache:'no-store',signal:ctl?ctl.signal:undefined})
+  .then(function(r){return r.ok?r.text():Promise.reject()})
+  .then(function(t){
+    clearTimeout(tm);
+    if(t.length<5000||t.indexOf('bs-updater')<0||!/<\/html>\s*$/i.test(t))return;
+    var h=hash(t),old=get(H),changed;
+    if(old===h)return;
+    if(old)changed=true;
+    else{var m=/BS_BUILD\s*=\s*'([^']*)'/.exec(t);changed=!!m&&m[1]!==BS_BUILD}
+    if(!set(K,t))return;
+    set(H,h);
+    if(changed){set(P,'1');location.reload()}
+  })
+  .catch(function(){clearTimeout(tm)});
+}
+check();
+addEventListener('online',check);
+// 3. popup, stays until dismissed (survives reloads)
+function popup(){
+  if(!get(P)||document.getElementById('upd'))return;
+  if(document.getElementById('splash')){setTimeout(popup,250);return}
+  var still=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var el=document.createElement('div');
+  el.id='upd';el.setAttribute('role','alertdialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','updMsg');
+  el.innerHTML='<div class="updcard"><svg class="updbadge" viewBox="0 0 76 76" aria-hidden="true"><circle class="g" cx="38" cy="38" r="34"/><circle class="a" cx="38" cy="38" r="30" pathLength="1" transform="rotate(-90 38 38)"/><path pathLength="1" d="M24 39l10 10 19-21"/></svg><p id="updMsg">Code updated automatically. Armaan made some changes to the app.</p><button type="button" class="btn main updok" id="updOk">Dismiss</button></div>';
+  document.body.appendChild(el);
+  var back=document.querySelectorAll('main,nav,#fab'),prev=document.body.style.overflow;
+  back.forEach(function(n){n.inert=true});document.body.style.overflow='hidden';
+  var ok=document.getElementById('updOk'),card=el.firstChild;ok.focus();
+  function key(e){if(e.key==='Escape'||e.key==='Tab'){e.preventDefault();ok.focus()}}
+  document.addEventListener('keydown',key,true);
+  el.addEventListener('pointerdown',function(e){
+    if(e.target===el&&!still){card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake')}
+  });
+  ok.onclick=function(){
+    del(P);document.removeEventListener('keydown',key,true);
+    back.forEach(function(n){n.inert=false});document.body.style.overflow=prev;
+    el.classList.add('out');setTimeout(function(){el.remove()},still?0:300);
+  };
+  if(!still&&el.animate)setTimeout(function(){
+    if(!el.isConnected)return;
+    var r=el.querySelector('.updbadge').getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+    for(var i=0;i<20;i++){
+      var s=document.createElement('i'),a=i/20*6.283,far=50+Math.random()*80;
+      s.className='spark';s.style.left=x+'px';s.style.top=y+'px';document.body.appendChild(s);
+      s.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+Math.cos(a)*far+'px,'+Math.sin(a)*far+'px) rotate(200deg) scale(.2)',opacity:0}],{duration:700,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish=function(){this.effect.target.remove()};
+    }
+  },900);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',popup);else popup();
+})();
+</script>
 <title>BagShift</title>
 <meta name="theme-color" content="#ff6a13">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fff'/%3E%3Cpath d='M20 54V28c0-9 5-15 12-15s12 6 12 15v26z' fill='%2317130f'/%3E%3Cpath d='M26 14c0-7 12-7 12 0' fill='none' stroke='%23ff6a13' stroke-width='4'/%3E%3Crect x='25' y='26' width='14' height='16' rx='3' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M20 50h24' stroke='%23ff6a13' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M26 14c0-7 12-7 12 0' fill='none' stroke='%23ff6a13' stroke-width='4'/%3E%3Cpath d='M18 56V28c0-9 6-15 14-15s14 6 14 15v28z' fill='%23ff6a13'/%3E%3Crect x='25' y='27' width='14' height='17' rx='3' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -287,64 +363,113 @@ h1.brand{display:flex;align-items:center}
 @keyframes dash{from{opacity:0;transform:translateX(-50px)}}
 @keyframes slide{from{opacity:0;transform:translateX(-120px)}}
 @keyframes slideR{from{opacity:0;transform:translateX(90px)}}
+
+/* ---------- logo: transparent, follows theme ---------- */
+:root{--lg-body:#1c1a19;--lg-body2:#2a2624;--lg-line:#0a0908;--lg-ban:#0a0908;--lg-txt:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--lg-body:#2b2724;--lg-body2:#38332f;--lg-line:#f4efea;--lg-ban:#f4efea;--lg-txt:#17130f}}
+:root[data-theme=dark]{--lg-body:#2b2724;--lg-body2:#38332f;--lg-line:#f4efea;--lg-ban:#f4efea;--lg-txt:#17130f}
+.tile{background:none;border:0;width:46px;height:32px;margin-right:8px}
+.tile svg{width:46px;height:30px}
+.empty .lg{background:none;border-radius:0;padding:0;width:150px;height:92px;margin:2px auto 10px}
+.about .lg{background:none;border-radius:0;padding:0;aspect-ratio:400/270;max-width:320px}
+.wm .lg{background:none;border-radius:0;padding:0;width:30px;height:18px;vertical-align:-5px}
+#splash{background:radial-gradient(circle at 50% 42%,var(--tint) 0,var(--bg) 62%)}
+#splash::before{background:repeating-conic-gradient(from 0deg,#ff6a1314 0 6deg,transparent 6deg 18deg)}
+#splash .sbar{background:var(--line)}
+#splash .sby{color:var(--mute)}
+#splash .sbox svg{filter:drop-shadow(0 14px 18px #0002)}
+
+/* ---------- update popup + extra motion ---------- */
+#upd{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:#0009;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .3s both}
+#upd.out{animation:fadeout .3s forwards}
+#upd.out .updcard{animation:updout .28s var(--ease) forwards}
+.updcard{position:relative;width:min(100%,360px);text-align:center;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 22px 22px;box-shadow:0 24px 60px #0006;overflow:hidden;animation:updin .6s cubic-bezier(.2,1.3,.3,1) both}
+.updcard::before{content:"";position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent 0 72%,#ff6a1326 86%,transparent 100%);animation:spin 7s linear infinite;pointer-events:none}
+.updcard>*{position:relative}
+.updcard.shake{animation:shake .35s}
+.updbadge{display:block;width:80px;height:80px;margin:0 auto 14px;overflow:visible}
+.updbadge .g{fill:var(--accent);opacity:.16;transform-box:fill-box;transform-origin:center;animation:updpulse 2.2s 1.3s ease-in-out infinite}
+.updbadge .a,.updbadge path{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.updbadge .a{animation:draw .7s .25s ease-out forwards}
+.updbadge path{stroke-width:5.5;animation:draw .45s .85s ease-out forwards}
+#updMsg{font-size:18px;font-weight:700;line-height:1.35;letter-spacing:-.01em;margin-bottom:18px;animation:rise .5s .5s var(--ease) both}
+.updok{position:relative;width:100%;overflow:hidden;animation:rise .5s .7s var(--ease) both}
+.updok::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff7 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.6s 1.5s ease-in-out infinite;pointer-events:none}
+.spark{z-index:210}
+@keyframes updin{from{opacity:0;transform:translateY(40px) scale(.82)}}
+@keyframes updout{to{opacity:0;transform:translateY(24px) scale(.9)}}
+@keyframes updpulse{50%{transform:scale(1.14);opacity:.28}}
+@keyframes shine{60%,100%{transform:translateX(100%)}}
+@keyframes bob{50%{transform:translateY(-2px) rotate(-3deg)}}
+@keyframes ping{from{transform:scale(1);opacity:.55}to{transform:scale(1.75);opacity:0}}
+@keyframes navin{from{opacity:0;transform:translateX(-50%) translateY(34px)}}
+.tile svg{animation:bob 3.4s ease-in-out infinite}
+#fab::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);animation:ping 2.6s ease-out infinite;pointer-events:none}
+nav{animation:navin .55s var(--ease) .1s both}
+.card{transition:background-color .3s,border-color .3s,transform .22s var(--ease),box-shadow .22s}
+.card:hover{transform:translateY(-2px);box-shadow:0 10px 26px #0000001c}
+.hero .ring .v{filter:drop-shadow(0 0 6px #ff6a1366)}
+.about .lg{animation:rise .6s var(--ease) both}
+.empty .lg{animation:bob 3.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.updbadge .a,.updbadge path{stroke-dashoffset:0}}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="lg-mark" viewBox="28 14 340 232"><g class="sl" stroke="#ff6a13" stroke-width="9" stroke-linecap="round" fill="none"><path class="s1" d="M62 105H128"/><path class="s2" d="M38 132H122"/><path class="s3" d="M70 158H118"/><path class="s4" d="M44 184H108"/></g>
-<g class="bag" stroke-linejoin="round">
-<path d="M176 74C170 26 236 20 242 74" fill="none" stroke="#0a0908" stroke-width="19" stroke-linecap="round"/>
-<path d="M176 74C170 26 236 20 242 74" fill="none" stroke="#ff6a13" stroke-width="9" stroke-linecap="round"/>
-<path d="M268 78C330 42 352 96 340 168L322 214" fill="none" stroke="#0a0908" stroke-width="26" stroke-linecap="round"/>
-<path d="M268 78C330 42 352 96 340 168L322 214" fill="none" stroke="#ff6a13" stroke-width="12" stroke-linecap="round"/>
-<path d="M118 232C104 140 140 76 205 72C268 70 306 110 308 176L310 238Z" fill="#1c1a19" stroke="#0a0908" stroke-width="5"/>
-<path d="M134 128C160 92 238 84 280 118" fill="none" stroke="#ff6a13" stroke-width="7" stroke-linecap="round"/>
-<path d="M296 176C318 172 332 186 332 212L330 240L298 240Z" fill="#1c1a19" stroke="#0a0908" stroke-width="4"/>
-<path d="M126 204C150 180 262 178 292 204L294 242L122 242Z" fill="#262321" stroke="#ff6a13" stroke-width="5"/>
-<circle cx="297" cy="182" r="6" fill="none" stroke="#ff6a13" stroke-width="4"/><path d="M297 188V214" stroke="#ff6a13" stroke-width="5" stroke-linecap="round"/>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="lg-mark" viewBox="46 0 316 188"><g class="sl" stroke="#ff6a13" stroke-width="8" stroke-linecap="round" fill="none"><path class="s1" d="M92 94H134"/><path class="s2" d="M60 112H124"/><path class="s3" d="M74 131H116"/><path class="s4" d="M52 149H106"/></g><g class="bag" stroke-linejoin="round" stroke-linecap="round">
+<path d="M282 38C336 10 356 54 346 108L338 152" fill="none" style="stroke:var(--lg-line)" stroke-width="21"/>
+<path d="M282 38C336 10 356 54 346 108L338 152" fill="none" stroke="#ff6a13" stroke-width="9"/>
+<path d="M206 36C204 4 270 0 277 42" fill="none" style="stroke:var(--lg-line)" stroke-width="17"/>
+<path d="M206 36C204 4 270 0 277 42" fill="none" stroke="#ff6a13" stroke-width="8"/>
+<path d="M99 188C96 130 120 66 168 44C200 30 252 30 282 58C308 82 320 124 322 188Z" style="fill:var(--lg-body);stroke:var(--lg-line)" stroke-width="4.5"/>
+<path d="M132 102C150 68 200 56 240 64C204 68 166 84 146 122Z" fill="#fff" opacity=".07" stroke="none"/>
+<path d="M112 122C126 70 186 42 246 52C284 62 300 100 306 156" fill="none" stroke="#ff6a13" stroke-width="6.5"/>
+<path d="M118 190C124 152 232 138 246 190Z" style="fill:var(--lg-body2)" stroke="#ff6a13" stroke-width="5"/>
+<path d="M256 130C290 126 318 138 322 166V190H256Z" style="fill:var(--lg-body2);stroke:var(--lg-line)" stroke-width="4"/>
+<circle cx="264" cy="124" r="5" fill="none" stroke="#ff6a13" stroke-width="3.5"/><path d="M264 130V154" stroke="#ff6a13" stroke-width="5"/>
 </g>
-<g class="clip" transform="rotate(-8 202 139)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
-<rect x="166" y="98" width="72" height="82" rx="9" stroke-width="6"/><rect x="192" y="90" width="20" height="14" rx="5" fill="#1c1a19" stroke-width="5"/>
-<path class="ck c1" pathLength="1" d="M177 121l6 6 9-10" stroke-width="5"/><path class="ck c2" pathLength="1" d="M177 141l6 6 9-10" stroke-width="5"/><path class="ck c3" pathLength="1" d="M177 161l6 6 9-10" stroke-width="5"/>
-<path d="M200 122h28M200 142h28M200 162h28" stroke-width="5"/></g></symbol><symbol id="lg-full" viewBox="0 0 400 370"><g class="sl" stroke="#ff6a13" stroke-width="9" stroke-linecap="round" fill="none"><path class="s1" d="M62 105H128"/><path class="s2" d="M38 132H122"/><path class="s3" d="M70 158H118"/><path class="s4" d="M44 184H108"/></g>
-<g class="bag" stroke-linejoin="round">
-<path d="M176 74C170 26 236 20 242 74" fill="none" stroke="#0a0908" stroke-width="19" stroke-linecap="round"/>
-<path d="M176 74C170 26 236 20 242 74" fill="none" stroke="#ff6a13" stroke-width="9" stroke-linecap="round"/>
-<path d="M268 78C330 42 352 96 340 168L322 214" fill="none" stroke="#0a0908" stroke-width="26" stroke-linecap="round"/>
-<path d="M268 78C330 42 352 96 340 168L322 214" fill="none" stroke="#ff6a13" stroke-width="12" stroke-linecap="round"/>
-<path d="M118 232C104 140 140 76 205 72C268 70 306 110 308 176L310 238Z" fill="#1c1a19" stroke="#0a0908" stroke-width="5"/>
-<path d="M134 128C160 92 238 84 280 118" fill="none" stroke="#ff6a13" stroke-width="7" stroke-linecap="round"/>
-<path d="M296 176C318 172 332 186 332 212L330 240L298 240Z" fill="#1c1a19" stroke="#0a0908" stroke-width="4"/>
-<path d="M126 204C150 180 262 178 292 204L294 242L122 242Z" fill="#262321" stroke="#ff6a13" stroke-width="5"/>
-<circle cx="297" cy="182" r="6" fill="none" stroke="#ff6a13" stroke-width="4"/><path d="M297 188V214" stroke="#ff6a13" stroke-width="5" stroke-linecap="round"/>
+<g class="clip" transform="rotate(-9 190 113)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<rect x="163" y="84" width="54" height="60" rx="7" stroke-width="5"/><rect x="181" y="77" width="18" height="12" rx="4" style="fill:var(--lg-body)" stroke-width="4"/>
+<path class="ck c1" pathLength="1" d="M171 101l4 4 6-7" stroke-width="4"/><path class="ck c2" pathLength="1" d="M171 117l4 4 6-7" stroke-width="4"/><path class="ck c3" pathLength="1" d="M171 133l4 4 6-7" stroke-width="4"/>
+<path d="M190 102h20M190 118h20M190 134h20" stroke-width="4"/></g></symbol><symbol id="lg-full" viewBox="0 0 400 270"><g class="sl" stroke="#ff6a13" stroke-width="8" stroke-linecap="round" fill="none"><path class="s1" d="M92 94H134"/><path class="s2" d="M60 112H124"/><path class="s3" d="M74 131H116"/><path class="s4" d="M52 149H106"/></g><g class="bag" stroke-linejoin="round" stroke-linecap="round">
+<path d="M282 38C336 10 356 54 346 108L338 152" fill="none" style="stroke:var(--lg-line)" stroke-width="21"/>
+<path d="M282 38C336 10 356 54 346 108L338 152" fill="none" stroke="#ff6a13" stroke-width="9"/>
+<path d="M206 36C204 4 270 0 277 42" fill="none" style="stroke:var(--lg-line)" stroke-width="17"/>
+<path d="M206 36C204 4 270 0 277 42" fill="none" stroke="#ff6a13" stroke-width="8"/>
+<path d="M99 188C96 130 120 66 168 44C200 30 252 30 282 58C308 82 320 124 322 188Z" style="fill:var(--lg-body);stroke:var(--lg-line)" stroke-width="4.5"/>
+<path d="M132 102C150 68 200 56 240 64C204 68 166 84 146 122Z" fill="#fff" opacity=".07" stroke="none"/>
+<path d="M112 122C126 70 186 42 246 52C284 62 300 100 306 156" fill="none" stroke="#ff6a13" stroke-width="6.5"/>
+<path d="M118 190C124 152 232 138 246 190Z" style="fill:var(--lg-body2)" stroke="#ff6a13" stroke-width="5"/>
+<path d="M256 130C290 126 318 138 322 166V190H256Z" style="fill:var(--lg-body2);stroke:var(--lg-line)" stroke-width="4"/>
+<circle cx="264" cy="124" r="5" fill="none" stroke="#ff6a13" stroke-width="3.5"/><path d="M264 130V154" stroke="#ff6a13" stroke-width="5"/>
 </g>
-<g class="clip" transform="rotate(-8 202 139)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
-<rect x="166" y="98" width="72" height="82" rx="9" stroke-width="6"/><rect x="192" y="90" width="20" height="14" rx="5" fill="#1c1a19" stroke-width="5"/>
-<path class="ck c1" pathLength="1" d="M177 121l6 6 9-10" stroke-width="5"/><path class="ck c2" pathLength="1" d="M177 141l6 6 9-10" stroke-width="5"/><path class="ck c3" pathLength="1" d="M177 161l6 6 9-10" stroke-width="5"/>
-<path d="M200 122h28M200 142h28M200 162h28" stroke-width="5"/></g><g class="ban"><path d="M34 262L372 250L346 328L10 328Z" fill="#0a0908"/>
-<path d="M20 338H178L190 330H32Z" fill="#ff6a13"/>
-<text transform="translate(50 313) skewX(-10)" font-family="'Schibsted Grotesk',system-ui,sans-serif" font-weight="800" font-size="62" textLength="276" lengthAdjust="spacingAndGlyphs"><tspan fill="#fff">Bag</tspan><tspan fill="#ff6a13">SHIFT</tspan></text></g>
-<g class="tab"><path d="M196 334L362 332L352 362L182 362Z" fill="#0a0908"/><path d="M368 332H378L368 362H358Z" fill="#ff6a13"/>
-<text transform="translate(212 355) skewX(-10)" font-family="'Schibsted Grotesk',system-ui,sans-serif" font-weight="700" font-size="21" fill="#fff">by Armaan</text></g></symbol></defs></svg>
-<div id="splash" role="status" aria-label="Loading BagShift"><div class="sbox"><svg viewBox="0 0 400 370" aria-hidden="true"><g class="sl" stroke="#ff6a13" stroke-width="9" stroke-linecap="round" fill="none"><path class="s1" d="M62 105H128"/><path class="s2" d="M38 132H122"/><path class="s3" d="M70 158H118"/><path class="s4" d="M44 184H108"/></g>
-<g class="bag" stroke-linejoin="round">
-<path d="M176 74C170 26 236 20 242 74" fill="none" stroke="#0a0908" stroke-width="19" stroke-linecap="round"/>
-<path d="M176 74C170 26 236 20 242 74" fill="none" stroke="#ff6a13" stroke-width="9" stroke-linecap="round"/>
-<path d="M268 78C330 42 352 96 340 168L322 214" fill="none" stroke="#0a0908" stroke-width="26" stroke-linecap="round"/>
-<path d="M268 78C330 42 352 96 340 168L322 214" fill="none" stroke="#ff6a13" stroke-width="12" stroke-linecap="round"/>
-<path d="M118 232C104 140 140 76 205 72C268 70 306 110 308 176L310 238Z" fill="#1c1a19" stroke="#0a0908" stroke-width="5"/>
-<path d="M134 128C160 92 238 84 280 118" fill="none" stroke="#ff6a13" stroke-width="7" stroke-linecap="round"/>
-<path d="M296 176C318 172 332 186 332 212L330 240L298 240Z" fill="#1c1a19" stroke="#0a0908" stroke-width="4"/>
-<path d="M126 204C150 180 262 178 292 204L294 242L122 242Z" fill="#262321" stroke="#ff6a13" stroke-width="5"/>
-<circle cx="297" cy="182" r="6" fill="none" stroke="#ff6a13" stroke-width="4"/><path d="M297 188V214" stroke="#ff6a13" stroke-width="5" stroke-linecap="round"/>
+<g class="clip" transform="rotate(-9 190 113)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<rect x="163" y="84" width="54" height="60" rx="7" stroke-width="5"/><rect x="181" y="77" width="18" height="12" rx="4" style="fill:var(--lg-body)" stroke-width="4"/>
+<path class="ck c1" pathLength="1" d="M171 101l4 4 6-7" stroke-width="4"/><path class="ck c2" pathLength="1" d="M171 117l4 4 6-7" stroke-width="4"/><path class="ck c3" pathLength="1" d="M171 133l4 4 6-7" stroke-width="4"/>
+<path d="M190 102h20M190 118h20M190 134h20" stroke-width="4"/></g><g class="ban"><path d="M46 177L382 170L350 236L20 236Z" style="fill:var(--lg-ban)"/><path d="M386 169L392 167L360 236L354 236Z" fill="#ff6a13"/>
+<path d="M62 252L214 238L222 242L196 252Z" fill="#ff6a13"/>
+<text transform="translate(34 224) skewX(-10)" font-family="'Schibsted Grotesk',system-ui,sans-serif" font-weight="800" font-size="52" textLength="300" lengthAdjust="spacingAndGlyphs"><tspan style="fill:var(--lg-txt)">Bag</tspan><tspan fill="#ff6a13">SHIFT</tspan></text></g>
+<g class="tab"><path d="M206 241L364 239L355 267L194 267Z" style="fill:var(--lg-ban)"/><path d="M369 239L376 238L367 267L360 267Z" fill="#ff6a13"/>
+<text transform="translate(220 260) skewX(-10)" font-family="'Schibsted Grotesk',system-ui,sans-serif" font-weight="700" font-size="19" textLength="120" lengthAdjust="spacingAndGlyphs" style="fill:var(--lg-txt)">by Armaan</text></g></symbol></defs></svg>
+<div id="splash" role="status" aria-label="Loading BagShift"><div class="sbox"><svg viewBox="0 0 400 270" aria-hidden="true"><g class="sl" stroke="#ff6a13" stroke-width="8" stroke-linecap="round" fill="none"><path class="s1" d="M92 94H134"/><path class="s2" d="M60 112H124"/><path class="s3" d="M74 131H116"/><path class="s4" d="M52 149H106"/></g><g class="bag" stroke-linejoin="round" stroke-linecap="round">
+<path d="M282 38C336 10 356 54 346 108L338 152" fill="none" style="stroke:var(--lg-line)" stroke-width="21"/>
+<path d="M282 38C336 10 356 54 346 108L338 152" fill="none" stroke="#ff6a13" stroke-width="9"/>
+<path d="M206 36C204 4 270 0 277 42" fill="none" style="stroke:var(--lg-line)" stroke-width="17"/>
+<path d="M206 36C204 4 270 0 277 42" fill="none" stroke="#ff6a13" stroke-width="8"/>
+<path d="M99 188C96 130 120 66 168 44C200 30 252 30 282 58C308 82 320 124 322 188Z" style="fill:var(--lg-body);stroke:var(--lg-line)" stroke-width="4.5"/>
+<path d="M132 102C150 68 200 56 240 64C204 68 166 84 146 122Z" fill="#fff" opacity=".07" stroke="none"/>
+<path d="M112 122C126 70 186 42 246 52C284 62 300 100 306 156" fill="none" stroke="#ff6a13" stroke-width="6.5"/>
+<path d="M118 190C124 152 232 138 246 190Z" style="fill:var(--lg-body2)" stroke="#ff6a13" stroke-width="5"/>
+<path d="M256 130C290 126 318 138 322 166V190H256Z" style="fill:var(--lg-body2);stroke:var(--lg-line)" stroke-width="4"/>
+<circle cx="264" cy="124" r="5" fill="none" stroke="#ff6a13" stroke-width="3.5"/><path d="M264 130V154" stroke="#ff6a13" stroke-width="5"/>
 </g>
-<g class="clip" transform="rotate(-8 202 139)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
-<rect x="166" y="98" width="72" height="82" rx="9" stroke-width="6"/><rect x="192" y="90" width="20" height="14" rx="5" fill="#1c1a19" stroke-width="5"/>
-<path class="ck c1" pathLength="1" d="M177 121l6 6 9-10" stroke-width="5"/><path class="ck c2" pathLength="1" d="M177 141l6 6 9-10" stroke-width="5"/><path class="ck c3" pathLength="1" d="M177 161l6 6 9-10" stroke-width="5"/>
-<path d="M200 122h28M200 142h28M200 162h28" stroke-width="5"/></g><g class="ban"><path d="M34 262L372 250L346 328L10 328Z" fill="#0a0908"/>
-<path d="M20 338H178L190 330H32Z" fill="#ff6a13"/>
-<text transform="translate(50 313) skewX(-10)" font-family="'Schibsted Grotesk',system-ui,sans-serif" font-weight="800" font-size="62" textLength="276" lengthAdjust="spacingAndGlyphs"><tspan fill="#fff">Bag</tspan><tspan fill="#ff6a13">SHIFT</tspan></text></g>
-<g class="tab"><path d="M196 334L362 332L352 362L182 362Z" fill="#0a0908"/><path d="M368 332H378L368 362H358Z" fill="#ff6a13"/>
-<text transform="translate(212 355) skewX(-10)" font-family="'Schibsted Grotesk',system-ui,sans-serif" font-weight="700" font-size="21" fill="#fff">by Armaan</text></g></svg><div class="sbar"><i></i></div><p class="sby">made by <b>Armaan</b></p></div></div>
+<g class="clip" transform="rotate(-9 190 113)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<rect x="163" y="84" width="54" height="60" rx="7" stroke-width="5"/><rect x="181" y="77" width="18" height="12" rx="4" style="fill:var(--lg-body)" stroke-width="4"/>
+<path class="ck c1" pathLength="1" d="M171 101l4 4 6-7" stroke-width="4"/><path class="ck c2" pathLength="1" d="M171 117l4 4 6-7" stroke-width="4"/><path class="ck c3" pathLength="1" d="M171 133l4 4 6-7" stroke-width="4"/>
+<path d="M190 102h20M190 118h20M190 134h20" stroke-width="4"/></g><g class="ban"><path d="M46 177L382 170L350 236L20 236Z" style="fill:var(--lg-ban)"/><path d="M386 169L392 167L360 236L354 236Z" fill="#ff6a13"/>
+<path d="M62 252L214 238L222 242L196 252Z" fill="#ff6a13"/>
+<text transform="translate(34 224) skewX(-10)" font-family="'Schibsted Grotesk',system-ui,sans-serif" font-weight="800" font-size="52" textLength="300" lengthAdjust="spacingAndGlyphs"><tspan style="fill:var(--lg-txt)">Bag</tspan><tspan fill="#ff6a13">SHIFT</tspan></text></g>
+<g class="tab"><path d="M206 241L364 239L355 267L194 267Z" style="fill:var(--lg-ban)"/><path d="M369 239L376 238L367 267L360 267Z" fill="#ff6a13"/>
+<text transform="translate(220 260) skewX(-10)" font-family="'Schibsted Grotesk',system-ui,sans-serif" font-weight="700" font-size="19" textLength="120" lengthAdjust="spacingAndGlyphs" style="fill:var(--lg-txt)">by Armaan</text></g></svg><div class="sbar"><i></i></div><p class="sby">made by <b>Armaan</b></p></div></div>
 <script>(function(){var s=document.getElementById('splash'),r=matchMedia('(prefers-reduced-motion:reduce)').matches;function go(){s.classList.add('hide');setTimeout(function(){s.remove()},600)}s.onclick=go;setTimeout(go,r?500:2600)})()</script>
 <main>
 <header><h1 class="brand"><b class="tile"><svg class="lg" aria-hidden="true"><use href="#lg-mark"/></svg></b>Bag<span>Shift</span></h1><div class="date" id="date"></div></header>
