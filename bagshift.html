@@ -3,27 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/*bs-updater*/
+<title>BagShift</title>
+<meta name="theme-color" content="#ff6a13">
+<style>html{background:#f7f5f2}@media(prefers-color-scheme:dark){html{background:#0f0d0c}}</style>
+<script>/*bs-shell*/
 (function(){
 var REMOTE='https://raw.githubusercontent.com/armaan363-rgb/My-apps/refs/heads/main/bagshift.html';
-var BS_BUILD='2026-12-02b';
 var K='bagshift-html',H='bagshift-hash',P='bagshift-updated';
+var OPEN='<scr'+'ipt type="text/plain" id="bs-app">',CLOSE='<\/scr'+'ipt>';
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
 function del(k){try{localStorage.removeItem(k)}catch(e){}}
 function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+'-'+s.length}
-// escape hatch: open the page with #nocache to forget the stored copy
-if(location.hash==='#nocache'){del(K);del(H);del(P)}
-// 1. run the locally stored copy if there is one
-var cached=get(K);
-if(cached&&!window.__bsBoot&&/<head>/i.test(cached)){
-  window.__bsBoot=1;
-  document.open();
-  document.write(cached.replace(/<head>/i,'<head><script>window.__bsBoot=1<\/script>'));
-  document.close();
-  return;
-}
-// 2. look for a newer version online
+function dec(s){return s.replace(/<%\/script/g,'</script')}
+function extract(t){var i=t.indexOf(OPEN);if(i<0)return null;i+=OPEN.length;var j=t.indexOf(CLOSE,i);return j<0?null:dec(t.slice(i,j))}
+var emb='',cached=null;
 function check(){
   if(navigator.onLine===false||!window.fetch)return;
   var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort()},12000);
@@ -31,19 +25,16 @@ function check(){
   .then(function(r){return r.ok?r.text():Promise.reject()})
   .then(function(t){
     clearTimeout(tm);
-    if(t.length<5000||t.indexOf('bs-updater')<0||!/<\/html>\s*$/i.test(t))return;
-    var h=hash(t),old=get(H),changed;
-    if(old===h)return;
-    if(old)changed=true;
-    else{var m=/BS_BUILD\s*=\s*'([^']*)'/.exec(t);changed=!!m&&m[1]!==BS_BUILD}
-    if(!set(K,t))return;
-    set(H,h);
-    if(changed){set(P,'1');location.reload()}
+    if(t.indexOf('bs-shell')<0)return;
+    var app=extract(t);
+    if(!app||app.length<5000)return;
+    var h=hash(app),old=get(H)||hash(cached||emb);
+    if(h===old)return;
+    if(!set(K,app))return;
+    set(H,h);set(P,'1');location.reload();
   })
   .catch(function(){clearTimeout(tm)});
 }
-check();
-addEventListener('online',check);
 // 3. popup, stays until dismissed (survives reloads)
 function popup(){
   if(!get(P)||document.getElementById('upd'))return;
@@ -76,9 +67,27 @@ function popup(){
     }
   },900);
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',popup);else popup();
+
+function start(){
+  if(location.hash==='#nocache'){del(K);del(H);del(P)}
+  var el=document.getElementById('bs-app');
+  emb=el?dec(el.textContent):'';
+  cached=get(K);
+  var app=cached&&cached.length>5000?cached:emb;
+  if(!app)return;
+  document.open();document.write(app);document.close();
+  check();addEventListener('online',check);popup();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>
+</head>
+<body>
+<script type="text/plain" id="bs-app"><!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BagShift</title>
 <meta name="theme-color" content="#ff6a13">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M26 14c0-7 12-7 12 0' fill='none' stroke='%23ff6a13' stroke-width='4'/%3E%3Cpath d='M18 56V28c0-9 6-15 14-15s14 6 14 15v28z' fill='%23ff6a13'/%3E%3Crect x='25' y='27' width='14' height='17' rx='3' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
@@ -377,14 +386,15 @@ h1.brand{display:flex;align-items:center}
 #splash::before{background:repeating-conic-gradient(from 0deg,#ff6a1314 0 6deg,transparent 6deg 18deg)}
 #splash .sbar{background:var(--line)}
 #splash .sby{color:var(--mute)}
-#splash .sbox svg{filter:drop-shadow(0 14px 18px #0002)}
 
 /* ---------- update popup + extra motion ---------- */
-#upd{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:#0009;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .3s both}
+#splash::before{will-change:transform}
+.seg i{will-change:transform}
+#upd{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:#0009;animation:fade .3s both}
 #upd.out{animation:fadeout .3s forwards}
 #upd.out .updcard{animation:updout .28s var(--ease) forwards}
 .updcard{position:relative;width:min(100%,360px);text-align:center;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 22px 22px;box-shadow:0 24px 60px #0006;overflow:hidden;animation:updin .6s cubic-bezier(.2,1.3,.3,1) both}
-.updcard::before{content:"";position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent 0 72%,#ff6a1326 86%,transparent 100%);animation:spin 7s linear infinite;pointer-events:none}
+.updcard::before{content:"";position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent 0 72%,#ff6a1326 86%,transparent 100%);animation:spin 7s linear infinite;pointer-events:none;will-change:transform}
 .updcard>*{position:relative}
 .updcard.shake{animation:shake .35s}
 .updbadge{display:block;width:80px;height:80px;margin:0 auto 14px;overflow:visible}
@@ -408,7 +418,6 @@ h1.brand{display:flex;align-items:center}
 nav{animation:navin .55s var(--ease) .1s both}
 .card{transition:background-color .3s,border-color .3s,transform .22s var(--ease),box-shadow .22s}
 .card:hover{transform:translateY(-2px);box-shadow:0 10px 26px #0000001c}
-.hero .ring .v{filter:drop-shadow(0 0 6px #ff6a1366)}
 .about .lg{animation:rise .6s var(--ease) both}
 .empty .lg{animation:bob 3.6s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.updbadge .a,.updbadge path{stroke-dashoffset:0}}
@@ -470,7 +479,7 @@ nav{animation:navin .55s var(--ease) .1s both}
 <text transform="translate(34 224) skewX(-10)" font-family="'Schibsted Grotesk',system-ui,sans-serif" font-weight="800" font-size="52" textLength="300" lengthAdjust="spacingAndGlyphs"><tspan style="fill:var(--lg-txt)">Bag</tspan><tspan fill="#ff6a13">SHIFT</tspan></text></g>
 <g class="tab"><path d="M206 241L364 239L355 267L194 267Z" style="fill:var(--lg-ban)"/><path d="M369 239L376 238L367 267L360 267Z" fill="#ff6a13"/>
 <text transform="translate(220 260) skewX(-10)" font-family="'Schibsted Grotesk',system-ui,sans-serif" font-weight="700" font-size="19" textLength="120" lengthAdjust="spacingAndGlyphs" style="fill:var(--lg-txt)">by Armaan</text></g></svg><div class="sbar"><i></i></div><p class="sby">made by <b>Armaan</b></p></div></div>
-<script>(function(){var s=document.getElementById('splash'),r=matchMedia('(prefers-reduced-motion:reduce)').matches;function go(){s.classList.add('hide');setTimeout(function(){s.remove()},600)}s.onclick=go;setTimeout(go,r?500:2600)})()</script>
+<script>(function(){var s=document.getElementById('splash'),r=matchMedia('(prefers-reduced-motion:reduce)').matches;function go(){s.classList.add('hide');setTimeout(function(){s.remove()},600)}s.onclick=go;setTimeout(go,r?500:2600)})()<%/script>
 <main>
 <header><h1 class="brand"><b class="tile"><svg class="lg" aria-hidden="true"><use href="#lg-mark"/></svg></b>Bag<span>Shift</span></h1><div class="date" id="date"></div></header>
 
@@ -1172,6 +1181,9 @@ $('date').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:
 try{localStorage.setItem(KEY+'-test','1');localStorage.removeItem(KEY+'-test')}
 catch(e){document.querySelector('header').insertAdjacentHTML('afterend','<div class="card" role="alert"><b>Nothing will be kept here.</b> Open this file in Chrome or another full browser to save your data.</div>')}
 mark('tabs',0);loadFields();buildPack();setMode();applyTheme();badge();
+<%/script>
+</body>
+</html>
 </script>
 </body>
 </html>
