@@ -36,14 +36,50 @@ function check(){
   .catch(function(){clearTimeout(tm)});
 }
 // 3. popup, stays until dismissed (survives reloads)
+var upC=null,upDone=false,upAt=0;
+function upSound(c,d,K){
+  function tn(f,at,len,type,vol,slide){var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+at;
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+len);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol*K),t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+    o.connect(g);g.connect(d);o.start(t);o.stop(t+len+.03)}
+  tn(120,0,.3,'sine',.5,45);                       // low thump
+  tn(180,0,.42,'sawtooth',.07,1500);               // rising sweep
+  tn(360,0,.42,'triangle',.12,3000);
+  [523,659,784,1047,1319,1568].forEach(function(f,i){tn(f,.3+i*.075,.42,'triangle',.2);tn(f*2,.3+i*.075,.26,'sine',.07)});
+  [2093,2637,3136].forEach(function(f,i){tn(f,.82+i*.07,.3,'sine',.1)});   // sparkle on top
+}
+window.__bsUpdSound=upSound;
+var UP_K=0.82;
+function upFanfare(){
+  upDone=true;upAt=Date.now();
+  try{upSound(upC,upLim,UP_K)}catch(e){}
+  try{if(navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive)navigator.vibrate([40,40,40,40,40,60,160])}catch(e){}
+}
+var upLim=null;
+function upTry(){
+  if(upDone)return;
+  try{if(JSON.parse(get('bagshift-v1')||'{}').sound===false){upDone=true;return}}catch(e){}
+  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  try{
+    if(!upC){upC=new AC();upLim=upC.createDynamicsCompressor();upLim.threshold.value=-2;upLim.knee.value=3;upLim.ratio.value=12;upLim.attack.value=.002;upLim.release.value=.15;upLim.connect(upC.destination)}
+    upC.resume().then(function(){if(upC.state==='running'&&!upDone)upFanfare()},function(){});
+  }catch(e){}
+}
+// browsers may block sound until a tap: try now, and again on the first touch
+function upArm(){
+  upTry();
+  if(upDone)return;
+  var go=function(){upTry();if(upDone){['pointerdown','touchstart','keydown'].forEach(function(n){removeEventListener(n,go,true)})}};
+  ['pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,go,true)});
+}
 function popup(){
   if(!get(P)||document.getElementById('upd'))return;
   if(document.getElementById('splash')){setTimeout(popup,250);return}
   var still=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
   var el=document.createElement('div');
   el.id='upd';el.setAttribute('role','alertdialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','updMsg');
-  el.innerHTML='<div class="updcard"><svg class="updbadge" viewBox="0 0 76 76" aria-hidden="true"><circle class="g" cx="38" cy="38" r="34"/><circle class="a" cx="38" cy="38" r="30" pathLength="1" transform="rotate(-90 38 38)"/><path pathLength="1" d="M24 39l10 10 19-21"/></svg><p id="updMsg">Code updated automatically. Armaan made some changes to the app.</p><button type="button" class="btn main updok" id="updOk">Dismiss</button></div>';
-  document.body.appendChild(el);
+  el.innerHTML='<div class="updcard"><svg class="updbadge" viewBox="0 0 76 76" aria-hidden="true"><circle class="g" cx="38" cy="38" r="34"/><circle class="a" cx="38" cy="38" r="30" pathLength="1" transform="rotate(-90 38 38)"/><path pathLength="1" d="M24 39l10 10 19-21"/></svg><p id="updMsg">Code updated automatically. Armaan made some changes to the app.</p><p class="updh">What changed</p><ul class="updlist"><li style="--i:0">New BagShift logo, transparent and matching light and dark themes</li><li style="--i:1">App updates itself and saves a copy for offline use</li><li style="--i:2">Reminders show after Take out and Put in, clearly labelled with a bell</li><li style="--i:3">One by one shows take-outs, then put-ins, then reminders</li><li style="--i:4">Last step goes straight to &ldquo;You are all set&rdquo;, no loop</li><li style="--i:5">Sound effects on every action, all at the same volume</li><li style="--i:6">Vibration on every tap, and a fanfare when the app updates</li><li style="--i:7">Faster, smoother animations</li></ul><button type="button" class="btn main updok" id="updOk">Dismiss</button></div>';
+  document.body.appendChild(el);upArm();
   var back=document.querySelectorAll('main,nav,#fab'),prev=document.body.style.overflow;
   back.forEach(function(n){n.inert=true});document.body.style.overflow='hidden';
   var ok=document.getElementById('updOk'),card=el.firstChild;ok.focus();
@@ -52,7 +88,7 @@ function popup(){
   el.addEventListener('pointerdown',function(e){
     if(e.target===el&&!still){card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake')}
   });
-  ok.onclick=function(){
+  ok.onclick=function(){try{if(!(upDone&&Date.now()-upAt<1800)&&window.bsSfx)bsSfx.pop()}catch(e){}
     del(P);document.removeEventListener('keydown',key,true);
     back.forEach(function(n){n.inert=false});document.body.style.overflow=prev;
     el.classList.add('out');setTimeout(function(){el.remove()},still?0:300);
@@ -253,6 +289,12 @@ nav .seg button .badge{position:absolute;top:3px;left:calc(50% + 6px);min-width:
 .group.pi .box{border-color:color-mix(in srgb,var(--in) 45%,var(--line))}
 .group.tk .item[aria-pressed=true] .box{background:var(--out);border-color:var(--out)}
 .group.pi .item[aria-pressed=true] .box{background:var(--in);border-color:var(--in)}
+#single[data-k=ok]{border-left:6px solid var(--in)}#single[data-k=ok] .big{color:var(--in)}
+#single.fin .top,#single.fin .bar,#single.fin .row{display:none}
+.verb.okv{display:flex;align-items:center;gap:8px;color:var(--in)}
+.verb.okv svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .5s ease-out both}
+#single.fin .link{display:block;margin:14px 0 0;font-weight:700}
+#single[data-k=rm]{border-left:6px solid var(--rm)}#single[data-k=rm] .verb{color:var(--rm);display:flex;align-items:center;gap:8px}.verb.rmv .bell{width:22px;height:22px;animation:bellring 2.4s .4s ease-in-out infinite;transform-origin:50% 2px}
 #single[data-k=out]{border-left:6px solid var(--out)}#single[data-k=in]{border-left:6px solid var(--in)}
 #single[data-k=out] .verb{color:var(--out)}#single[data-k=in] .verb{color:var(--in)}
 #single[data-k=out] .bar i{background:var(--out)}#single[data-k=in] .bar i{background:var(--in)}
@@ -421,6 +463,34 @@ nav{animation:navin .55s var(--ease) .1s both}
 .about .lg{animation:rise .6s var(--ease) both}
 .empty .lg{animation:bob 3.6s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.updbadge .a,.updbadge path{stroke-dashoffset:0}}
+
+/* ---------- reminders: clearly labelled ---------- */
+:root{--rm:#2f7df6}
+.group.rm{border-left:6px solid var(--rm);background:color-mix(in srgb,var(--rm) 7%,var(--card));margin-top:12px}
+.group.rm h2{display:flex;align-items:center;gap:8px;justify-content:flex-start;color:var(--rm);font-size:16px;text-transform:uppercase;letter-spacing:.06em}
+.group.rm h2 b{font-weight:800}
+.group.rm h2 span{margin-left:auto;text-transform:none;letter-spacing:0;color:var(--rm);background:color-mix(in srgb,var(--rm) 14%,transparent);padding:3px 10px;border-radius:99px;font:700 12px var(--sans)}
+.group.rm h2 span:empty{display:none}
+.bell{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.group.rm.has .bell{animation:bellring 2.4s 1s ease-in-out infinite;transform-origin:50% 2px}
+.rmfor{font-size:13px;color:var(--mute);margin:4px 0 8px}
+.rmnone{margin:0 0 8px}
+.group.rm .btn.add{width:100%;color:var(--rm);border-color:color-mix(in srgb,var(--rm) 45%,var(--line));background:transparent}
+.group.rm.rmpulse{animation:rmflash 1.2s ease-out}
+.note .rmico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--rm) 16%,transparent);color:var(--rm);font-style:normal}
+.note .rmico .bell{width:18px;height:18px}
+.note .rmtag{display:block;font:800 10px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--rm);font-style:normal;margin-bottom:2px}
+.rmline{display:flex;align-items:center;gap:6px;margin:6px 0 0;color:var(--rm);font-weight:700}
+.rmline .bell{width:14px;height:14px}
+@keyframes bellring{0%,12%,100%{transform:rotate(0)}2%{transform:rotate(16deg)}4%{transform:rotate(-14deg)}6%{transform:rotate(10deg)}8%{transform:rotate(-8deg)}10%{transform:rotate(4deg)}}
+@keyframes rmflash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--rm) 55%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+@media(prefers-reduced-motion:reduce){.group.rm.has .bell{animation:none}}
+
+.updh{font:800 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:-6px 0 8px;animation:rise .5s .6s var(--ease) both}
+.updlist{list-style:none;text-align:left;max-height:34vh;overflow:auto;margin:0 0 16px;padding:0;-webkit-overflow-scrolling:touch}
+.updlist li{position:relative;padding:7px 0 7px 26px;font-size:14px;line-height:1.35;border-top:1px solid var(--line);animation:rise .45s calc(.7s + var(--i)*.09s) var(--ease) both}
+.updlist li::before{content:"";position:absolute;left:4px;top:11px;width:12px;height:7px;border-left:3px solid var(--accent);border-bottom:3px solid var(--accent);transform:rotate(-45deg) scale(.9)}
+.updok{animation-delay:1.5s!important}
 </style>
 </head>
 <body>
@@ -492,11 +562,6 @@ nav{animation:navin .55s var(--ease) .1s both}
     <h2>My bag has books for</h2><div class="seg" id="prev"></div>
     <h2 style="margin-top:16px;display:flex;justify-content:space-between">I need books for <span class="dim" id="nextDate" style="font:500 12px var(--mono)"></span></h2><div class="seg orange" id="next"></div>
   </div>
-  <div class="card">
-    <h2 id="noteTitle"></h2>
-    <div id="dayNotes"></div>
-    <button type="button" class="btn add" id="addHere">Add reminder</button>
-  </div>
   <div id="work">
   <div class="seg" id="mode" style="margin-bottom:12px"></div>
   <div class="card" id="single">
@@ -509,6 +574,12 @@ nav{animation:navin .55s var(--ease) .1s both}
   </div>
   <div class="card group tk" id="remGroup"><h2>Take out of bag <span id="remCount"></span></h2><ul id="remList"></ul></div>
   <div class="card group pi" id="addGroup"><h2>Put in bag <span id="addCount"></span></h2><ul id="addList"></ul></div>
+  <div class="card group rm" id="rmCard">
+    <h2><svg class="bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 0112 0v6l1.5 2h-15zM10 21h4"/></svg><b>Reminders</b><span id="rmCount"></span></h2>
+    <p class="rmfor" id="noteTitle"></p>
+    <div id="dayNotes"></div>
+    <button type="button" class="btn add" id="addHere">Add reminder</button>
+  </div>
   <div class="card"><h2>Stays in the bag</h2><div id="keep"></div></div>
 </section>
 
@@ -561,6 +632,7 @@ nav{animation:navin .55s var(--ease) .1s both}
   <div id="ed2" hidden>
     <div class="card about"><svg class="lg" role="img" aria-label="BagShift by Armaan"><use href="#lg-full"/></svg><p class="wm" style="margin-top:12px">made by <b>Armaan</b></p></div>
     <div class="card"><h2>Appearance</h2><div class="seg" id="themeSeg"></div></div>
+    <div class="card"><h2>Sound and vibration</h2><div class="seg" id="soundSeg"></div><button type="button" class="btn" id="testSound" style="width:100%;margin-top:10px">Test reminder alert</button></div>
     <div class="card"><h2>Rename a subject everywhere</h2>
       <div class="line"><input type="text" id="from" placeholder="Current name" aria-label="Current name"><button type="button" class="icon" id="fromBtn" aria-label="Choose subject">▾</button></div>
       <div class="line" style="margin-top:8px"><input type="text" id="to" placeholder="New name" aria-label="New name"><button class="btn main" id="rename">Rename</button></div></div>
@@ -641,7 +713,7 @@ let data=defaults();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.tt&&DAYS.every(d=>Array.isArray(s.tt[d])))data={...data,...s};}catch(e){}
 if(data.notes){data.rules=[...data.rules,...fromNotes(data.notes)];delete data.notes}
 data.rules=data.rules.filter(r=>validRule(r)&&!(r.type==='date'&&r.date<new Date().toLocaleDateString('en-CA'))).map(toNote);
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('This browser is blocking saving.')}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){sfx.err();toast('This browser is blocking saving.')}}
 
 const todayDay=()=>DAYS[new Date().getDay()-1];   // undefined on Sunday
 const before=d=>DAYS[(DAYS.indexOf(d)+5)%6];
@@ -653,6 +725,98 @@ let prev=next==='MON'?'SAT':DAYS.includes(data.packed)?data.packed:before(next);
 let done=new Set(),step=0,picked=new Set([todayDay()||'MON']),format=0,editDay=todayDay()||'MON',wasDone=false;
 // ticks survive closing the page, for the same pair of days
 if(data.ticks&&data.ticks.pair===prev+next)done=new Set(data.ticks.done);
+
+
+/* ---------- sound effects (made with the browser, no files) ---------- */
+const sfx=(()=>{
+  let ctx=null,master=null,C=null,D=null,K=1,lastPlay=0;
+  const AC=window.AudioContext||window.webkitAudioContext;
+  const SCALE=/*SCALE*/{"tick":2.7,"untick":4.08,"done":1.85,"bell":0.85,"save":2.53,"del":3.62,"tab":5.78,"click":5.34,"seg":4.6,"swipe":4.68,"close":4.14,"err":4.19,"type":19.01,"pop":3.03,"open":4.1}/*END*/;   // per-sound gain so every sound is equally loud
+  const on=()=>data.sound!==false;
+  function unlock(){
+    if(!AC)return;
+    try{
+      if(!ctx){
+        ctx=new AC();
+        const lim=ctx.createDynamicsCompressor();   // keeps loud sounds from clipping
+        lim.threshold.value=-2;lim.knee.value=3;lim.ratio.value=12;lim.attack.value=.002;lim.release.value=.15;
+        master=ctx.createGain();master.gain.value=1;master.connect(lim);lim.connect(ctx.destination);
+      }
+      if(ctx.state!=='running')ctx.resume();
+    }catch(e){}
+  }
+  const live=()=>on()&&ctx&&ctx.state==='running';
+  function tone(f,at,len,type,vol,slide){
+    const o=C.createOscillator(),g=C.createGain(),t=C.currentTime+at;
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+    if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+len);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,(vol||.3)*K),t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+    o.connect(g);g.connect(D);o.start(t);o.stop(t+len+.03);
+  }
+  const DEFS={
+    tick:()=>{tone(740,0,.09,'triangle',.28);tone(1110,.04,.1,'sine',.14)},
+    untick:()=>tone(420,0,.1,'triangle',.2,300),
+    done:()=>[523,659,784,1047].forEach((f,i)=>{tone(f,i*.09,.28,'triangle',.26);tone(f*2,i*.09,.2,'sine',.08)}),
+    // reminder: two-note doorbell ding-dong with a soft ring
+    bell:()=>[[880,0],[659,.22]].forEach(([f,t])=>{tone(f,t,.9,'sine',.34);tone(f*2.76,t,.4,'sine',.08);tone(f*4.1,t,.2,'sine',.04)}),
+    save:()=>{tone(660,0,.12,'triangle',.26);tone(880,.1,.16,'triangle',.26);tone(1320,.2,.22,'sine',.14)},
+    del:()=>{tone(400,0,.16,'sawtooth',.1,160);tone(300,.05,.16,'triangle',.18,120)},
+    tab:()=>tone(900,0,.085,'sine',.12),
+    click:()=>tone(820,0,.075,'sine',.14),
+    seg:i=>tone(560+(i||0)*55,0,.095,'triangle',.18),
+    swipe:()=>tone(300,0,.13,'sine',.12,720),
+    close:()=>tone(700,0,.11,'sine',.15,380),
+    err:()=>{tone(210,0,.15,'square',.09);tone(160,.12,.2,'square',.09)},
+    type:()=>tone(1300,0,.055,'square',.035),
+    pop:()=>tone(600,0,.12,'sine',.2,900),
+    open:()=>{tone(500,0,.1,'triangle',.18);tone(750,.07,.12,'triangle',.18)}
+  };
+  // a short buzz for every interaction (phones that support it; needs a tap first)
+  const HAP={click:8,tab:8,seg:8,type:4,tick:14,untick:10,done:[30,40,30,40,70],bell:[60,60,60],save:[15,40,25],del:30,err:[40,40,40],swipe:10,open:10,close:10,pop:12};
+  let touched=false;
+  function buzz(name){if(touched&&navigator.vibrate)try{navigator.vibrate(HAP[name]||8)}catch(e){}}
+  function play(name,arg){
+    if(!on())return;
+    lastPlay=performance.now();
+    buzz(name);
+    if(!ctx||ctx.state!=='running')return;
+    try{C=ctx;D=master;K=SCALE[name]||1;DEFS[name](arg)}catch(e){}
+  }
+  const out={unlock};
+  Object.keys(DEFS).forEach(k=>out[k]=a=>play(k,a));
+  out.type=()=>play('type');
+  // used only to measure loudness when the gains above are calibrated
+  out._measure=async(name,arg)=>{
+    const oc=new OfflineAudioContext(1,44100*1.4,44100);
+    C=oc;D=oc.destination;K=SCALE[name]||1;DEFS[name](arg);
+    return (await oc.startRendering()).getChannelData(0);
+  };
+  out._names=Object.keys(DEFS);
+  // browsers only allow sound after a first tap
+  addEventListener('pointerdown',()=>{
+    touched=true;const first=!ctx;unlock();
+    if(first&&!announced){announced=true;
+      const list=rulesFor(next,packDate());
+      if(list.length)setTimeout(()=>{lastRemKey=next+'|'+list.map(r=>r.item).join('|');sfx.bell();
+        $('rmCard').classList.remove('rmpulse');void $('rmCard').offsetWidth;$('rmCard').classList.add('rmpulse')},250);
+    }
+    announced=true;
+  },{capture:true});
+  addEventListener('keydown',()=>{touched=true;unlock()},{capture:true});
+  // any button that has no sound of its own gets a soft click
+  addEventListener('click',e=>{
+    const t=e.target;if(!t||!t.closest||t.closest('#upd')||!t.closest('button,.opt,.day,.link,[role=button],summary'))return;
+    const t0=performance.now();setTimeout(()=>{if(lastPlay<t0)out.click()},0);
+  },true);
+  // quiet key sound while typing
+  let lastKey=0;
+  addEventListener('input',e=>{
+    const t=e.target;if(!t||!t.matches||!t.matches('textarea,input:not([type]),input[type=text]'))return;
+    const n=performance.now();if(n-lastKey<60)return;lastKey=n;out.type();
+  },true);
+  window.bsSfx=out;
+  return out;
+})();
 
 let toastTimer;
 function toast(text,undo){
@@ -666,7 +830,7 @@ function toast(text,undo){
 function seg(id,labels,click){
   const el=$(id);el.innerHTML='<i></i>';
   el.firstChild.style.width=`calc((100% - ${id==='tabs'?0:6}px) / ${labels.length})`;
-  labels.forEach((l,i)=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>click(i);el.appendChild(b)});
+  labels.forEach((l,i)=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>{if(id!=='tabs')sfx.seg(i);click(i)};el.appendChild(b)});
 }
 function mark(id,i){
   const el=$(id);el.firstChild.style.transform=`translateX(${i*100}%)`;
@@ -719,14 +883,18 @@ function diff(){
   off.forEach(k=>{add.delete(k);keep.delete(k)});
   return {rem:[...rem.values()],add:[...add.values()],keep:[...keep.values()]};
 }
+// one-by-one order: everything to take out, then everything to put in, then the reminders
+const remSteps=()=>rulesFor(next,packDate()).map(r=>({n:r.item,when:whenText(r),verb:'Reminder',rm:true,key:'m:'+r.item+'|'+r.type+(r.date||'')}));
+const flow=()=>[...steps(),...remSteps()];
 const steps=()=>{const d=diff();return [...d.rem.map(n=>({n,verb:'Take out',key:'r:'+n})),...d.add.map(n=>({n,verb:'Put in',key:'a:'+n}))]};
 
 /* ---------- Pack ---------- */
 function buildPack(){
+  review=false;
   mark('prev',DAYS.indexOf(prev));mark('next',DAYS.indexOf(next));$('nextDate').textContent=whenText({type:'date',date:iso(packDate())});
   const d=diff(),all=steps();
-  done=new Set(all.map(s=>s.key).filter(k=>done.has(k)));
-  wasDone=all.length>0&&done.size===all.length;
+  done=new Set(flow().map(s=>s.key).filter(k=>done.has(k)));   // reminder ticks are kept too
+  wasDone=all.length>0&&all.every(s=>done.has(s.key));
   [['rem',d.rem,'r:'],['add',d.add,'a:']].forEach(([id,items,p])=>{
     $(id+'Group').hidden=!items.length;
     const ul=$(id+'List');ul.innerHTML='';
@@ -739,14 +907,16 @@ function buildPack(){
     });
   });
   $('keep').innerHTML=d.keep.length?d.keep.map((n,i)=>`<span class="tag" style="animation-delay:${i*25}ms">${esc(n)}</span>`).join(''):'<span class="dim">Nothing</span>';
-  const first=all.findIndex(x=>!done.has(x.key));step=first<0?all.length:first;
-  $('work').hidden=!all.length;
+  const fl0=flow(),first=fl0.findIndex(x=>!done.has(x.key));step=first<0?0:first;
+  $('work').hidden=!flow().length;
   refresh(true);renderSingle();renderDayNotes();
 }
+let lastCount=0;
 function refresh(quiet){
   const all=steps(),total=all.length,count=all.filter(s=>done.has(s.key)).length,left=total-count;
   document.querySelectorAll('.item').forEach(b=>b.setAttribute('aria-pressed',done.has(b.dataset.key)));
   ['rem','add'].forEach(id=>{const items=[...$(id+'List').querySelectorAll('.item')];$(id+'Count').textContent=items.filter(b=>done.has(b.dataset.key)).length+' / '+items.length});
+  if(quiet)lastCount=count;
   $('ring').style.strokeDashoffset=176*(1-(total?count/total:1));
   $('ring').style.opacity=total&&!count?0:1;
   const text=!total?'No changes':left?`${left} ${left===1?'book':'books'} to go`:'Bag ready';
@@ -758,7 +928,10 @@ function refresh(quiet){
     if(total&&!left)data.packed=next;
     else if(data.packed===next&&prev!==next)data.packed=prev;   // unticked again
     persist();
-    if(total&&!left&&!wasDone)burst();
+    if(total&&!left&&!wasDone){burst();sfx.done()}
+    else if(count>lastCount)sfx.tick();
+    else if(count<lastCount)sfx.untick();
+    lastCount=count;
     wasDone=total>0&&!left;
   }
 }
@@ -783,35 +956,65 @@ function pickDay(which,i){
 }
 
 /* ---------- One by one ---------- */
+let lastRm=false,review=false;
+const firstLeft=(fl,from)=>{
+  const n=fl.length;
+  for(let k=0;k<n;k++){const i=((from||0)+k)%n;if(!done.has(fl[i].key))return i}
+  return -1;
+};
 function renderSingle(dir){
-  const all=steps();
-  if(!all.length)return;
-  const x=all[step],count=all.filter(s=>done.has(s.key)).length;
-  $('single').dataset.k=x?(x.verb==='Take out'?'out':'in'):'';
-  $('pos').textContent=x?`${step+1} of ${all.length}`:'Summary';
-  $('stage').innerHTML=`<div class="${dir||''}">`+(x
-    ?`<div class="verb">${x.verb}</div><div class="big">${esc(x.n)}</div><p class="dim" style="margin-top:8px;font-size:13px">${done.has(x.key)?'Ticked':'Swipe to move between books'}</p>`
-    :`<div class="big">${count===all.length?'Bag ready.':(all.length-count)+' left.'}</div><p class="dim" style="margin-top:8px;font-size:13px">${count} of ${all.length} ticked</p>`)+'</div>';
-  $('barFill').style.width=count/all.length*100+'%';
-  $('back').disabled=!step;$('fwd').hidden=!x;
-  $('ok').textContent=x?(done.has(x.key)?'Next':'Done'):'Start again';
+  const fl=flow();
+  if(!fl.length)return;
+  const all=fl.every(s=>done.has(s.key)),sg=$('single');
+  // everything done: go straight to "You are all set" (no summary step)
+  if(all&&!review){
+    sg.classList.add('fin');sg.dataset.k='ok';
+    $('stage').innerHTML=`<div class="${dir||''}"><div class="verb okv"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 12.5l5 5L20 6.5"/></svg>Bag packed</div><div class="big">You are all set</div><p class="dim" style="margin-top:8px;font-size:13px">For ${esc(nice(packDate()))}</p><button type="button" class="link" id="review">Review steps</button></div>`;
+    $('review').onclick=()=>{review=true;step=0;renderSingle('right')};
+    $('barFill').style.width='100%';
+    return;
+  }
+  if(!all)review=false;
+  sg.classList.remove('fin');
+  if(step>=fl.length)step=fl.length-1;
+  if(step<0)step=0;
+  const x=fl[step],count=fl.filter(s=>done.has(s.key)).length;
+  sg.dataset.k=x.rm?'rm':x.verb==='Take out'?'out':'in';
+  $('pos').textContent=`${step+1} of ${fl.length}`;
+  $('stage').innerHTML=`<div class="${dir||''}">`+(x.rm
+    ?`<div class="verb rmv"><svg class="bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 0112 0v6l1.5 2h-15zM10 21h4"/></svg>Reminder</div><div class="big">${esc(x.n)}</div><p class="dim" style="margin-top:8px;font-size:13px">${esc(x.when)}${done.has(x.key)?' · Got it':''}</p>`
+    :`<div class="verb">${x.verb}</div><div class="big">${esc(x.n)}</div><p class="dim" style="margin-top:8px;font-size:13px">${done.has(x.key)?'Ticked':'Swipe to move between books'}</p>`)+'</div>';
+  $('barFill').style.width=count/fl.length*100+'%';
+  $('back').disabled=!step;$('fwd').hidden=step>=fl.length-1;
+  $('ok').textContent=done.has(x.key)?'Next':x.rm?'Got it':'Done';
+  // the bell rings when the first reminder comes up
+  const nowRm=!!x.rm;if(dir&&nowRm&&!lastRm)sfx.bell();lastRm=nowRm;
 }
 function move(n){
-  const to=Math.max(0,Math.min(step+n,steps().length));
+  const to=Math.max(0,Math.min(step+n,flow().length-1));
   if(to===step)return;
-  step=to;renderSingle(n>0?'left':'right');
+  sfx.swipe();step=to;renderSingle(n>0?'left':'right');
 }
 $('back').onclick=()=>move(-1);
 $('fwd').onclick=()=>move(1);
 $('ok').onclick=()=>{
-  const x=steps()[step];
-  if(!x){step=0;renderSingle('right');return}    // review from the top, ticks stay
-  done.add(x.key);refresh();step++;renderSingle('left');
+  const fl=flow(),x=fl[step];
+  if(!x)return;
+  done.add(x.key);refresh();
+  if(x.rm)sfx.pop();
+  if(fl.every(s=>done.has(s.key))){
+    // that was the last one: straight to "You are all set"
+    review=false;if(x.rm)sfx.done();
+    renderSingle('left');scrollTo({top:0,behavior:still?'auto':'smooth'});
+  }else{
+    const nx=firstLeft(fl,step+1);step=nx<0?step:nx;
+    renderSingle('left');
+  }
 };
 $('allDone').onclick=()=>{
   const old=new Set(done),oldPacked=data.packed,all=steps();
-  done=all.every(s=>done.has(s.key))?new Set():new Set(all.map(s=>s.key));
-  refresh();step=done.size?all.length:0;renderSingle();
+  done=all.every(s=>done.has(s.key))?new Set():new Set(flow().map(s=>s.key));
+  refresh();step=0;review=false;renderSingle();
   toast(done.size?'All ticked':'All unticked',()=>{
     done=old;data.packed=oldPacked;data.ticks={pair:prev+next,done:[...done]};persist();buildPack();
   });
@@ -833,7 +1036,7 @@ addEventListener('keydown',e=>{
 /* ---------- Timetable ---------- */
 const FORMATS=['Grid','List','Table','Text','Books'];
 const ab=s=>{const w=s.split(' ');return [w[0].length>5?w[0].slice(0,4):w[0],...w.slice(1).map(x=>x.length>2?x[0]:x)].join(' ')};
-const reminderLines=d=>rulesFor(d,dateFor(d)).map(r=>`<p class="small" style="margin-bottom:0;color:var(--accent);font-weight:700">${esc(r.item)} · ${esc(whenText(r))}</p>`).join('');
+const reminderLines=d=>rulesFor(d,dateFor(d)).map(r=>`<p class="small rmline"><svg class="bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 0112 0v6l1.5 2h-15zM10 21h4"/></svg><b>Reminder:</b> ${esc(r.item)} · ${esc(whenText(r))}</p>`).join('');
 function renderView(){
   $('viewDays').innerHTML='';
   DAYS.forEach((d,i)=>{
@@ -860,7 +1063,7 @@ function renderView(){
     const t=days.map(d=>d+': '+data.tt[d].join(', ')+rulesFor(d,dateFor(d)).map(r=>`\n  ${r.item}`).join('')).join('\n');
     out.innerHTML=card(`<pre id="txt">${esc(t)}</pre><button class="btn main" id="copy">Copy</button>`,0);
     $('copy').onclick=async()=>{
-      try{await navigator.clipboard.writeText(t);toast('Copied')}
+      try{await navigator.clipboard.writeText(t);sfx.save();toast('Copied')}
       catch(e){getSelection().selectAllChildren($('txt'));toast('Text selected. Copy it now.')}
     };
   }else{
@@ -889,19 +1092,25 @@ function whenText(r){
 }
 function ruleRow(r){
   const el=document.createElement('div');el.className='note';
-  el.innerHTML=`<div>${esc(r.item)}<span>${esc(whenText(r))}</span></div><button type="button" class="btn">Delete</button>`;
+  el.innerHTML=`<i class="rmico"><svg class="bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 0112 0v6l1.5 2h-15zM10 21h4"/></svg></i><div><em class="rmtag">Reminder</em>${esc(r.item)}<span>${esc(whenText(r))}</span></div><button type="button" class="btn">Delete</button>`;
   el.querySelector('button').onclick=()=>{
     const old=[...data.rules],go=()=>{data.rules=data.rules.filter(x=>x!==r);rulesChanged();
-      toast('Reminder deleted',()=>{data.rules=old;rulesChanged()})};
+      sfx.del();toast('Reminder deleted',()=>{data.rules=old;rulesChanged()})};
     if(still)go();else{el.classList.add('gone');setTimeout(go,200)}
   };
   return el;
 }
+let lastRemKey='',announced=false;
 function renderDayNotes(){badge();
-  $('noteTitle').textContent='Reminders for '+nice(packDate());
+  $('noteTitle').textContent='Do not forget, for '+nice(packDate());
   const el=$('dayNotes'),list=rulesFor(next,packDate());
-  el.innerHTML=list.length?'':'<p class="dim small" style="margin-top:0">None for this day.</p>';
+  $('rmCount').textContent=list.length?list.length+(list.length===1?' reminder':' reminders'):'';
+  $('rmCard').classList.toggle('has',!!list.length);
+  el.innerHTML=list.length?'':'<p class="dim small rmnone">No reminders for this day.</p>';
   list.forEach(r=>el.appendChild(ruleRow(r)));
+  const key=next+'|'+list.map(r=>r.item).join('|');
+  if(list.length&&key!==lastRemKey&&announced)sfx.bell();
+  lastRemKey=key;
 }
 function renderAllNotes(){
   const el=$('allNotes');el.innerHTML='';
@@ -991,7 +1200,7 @@ function openForm(){
   if(!$('shade').hidden&&!$('shade').classList.contains('out'))return;
   $('shade').classList.remove('out');
   Object.assign(R,{when:'tomorrow',date:'',days:new Set([todayDay()||'MON']),lesson:''});$('item').value='';
-  $('shade').hidden=false;document.body.style.overflow='hidden';showForm();$('item').focus();
+  sfx.open();$('shade').hidden=false;document.body.style.overflow='hidden';showForm();$('item').focus();
 }
 function closeForm(){
   closePop();document.body.style.overflow='';document.activeElement.blur();
@@ -1001,7 +1210,7 @@ function closeForm(){
   setTimeout(()=>{sh.hidden=true;sh.classList.remove('out')},220);
 }
 ['fab','addHere','addThere'].forEach(id=>$(id).onclick=openForm);
-$('shade').onclick=e=>{if(e.target===$('shade'))closeForm()};
+$('shade').onclick=e=>{if(e.target===$('shade')){sfx.close();closeForm()}};
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(pop)closePop();else if(!$('shade').hidden&&!$('shade').classList.contains('out'))closeForm()}});
 $('whenChips').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -1011,12 +1220,12 @@ $('whenChips').onclick=e=>{
 $('dateBtn').onclick=()=>cal($('dateBtn'),R.date,d=>{R.date=d;showForm()});
 $('lessonBtn').onclick=()=>menu($('lessonBtn'),allSubjects(),R.lesson,v=>{R.lesson=v;showForm()});
 $('item').oninput=showForm;
-$('cancel').onclick=closeForm;
+$('cancel').onclick=()=>{sfx.close();closeForm()};
 function saveRule(){
   const r=draft(),bad=problem(r);
-  if(bad){$('preview').textContent='Not saved: '+bad;$('preview').classList.add('bad');$('preview').scrollIntoView({block:'center'});return}
+  if(bad){$('preview').textContent='Not saved: '+bad;$('preview').classList.add('bad');sfx.err();$('preview').scrollIntoView({block:'center'});return}
   const old=[...data.rules];data.rules.push(r);closeForm();rulesChanged();
-  toast('Reminder saved: '+whenText(r),()=>{data.rules=old;rulesChanged()});
+  sfx.save();toast('Reminder saved: '+whenText(r),()=>{data.rules=old;rulesChanged()});
 }
 $('saveRule').onclick=saveRule;
 $('item').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveRule()}};
@@ -1031,15 +1240,15 @@ function renderMemos(){
     c.querySelector('button').onclick=()=>{
       const old=[...data.memos],go=()=>{data.memos=data.memos.filter(x=>x!==m);persist();renderMemos();
         toast('Note deleted',()=>{data.memos=old;persist();renderMemos()})};
-      if(still)go();else{c.classList.add('gone');setTimeout(go,200)}
+      sfx.del();if(still)go();else{c.classList.add('gone');setTimeout(go,200)}
     };
     el.appendChild(c);
   });
 }
 $('saveMemo').onclick=()=>{
   const text=$('memoText').value.trim();
-  if(!text){toast('Write the note first');$('memoText').focus();return}
-  data.memos.unshift({text,date:iso(addDays(0))});$('memoText').value='';data.draft='';persist();renderMemos();toast('Note saved');
+  if(!text){sfx.err();toast('Write the note first');$('memoText').focus();return}
+  data.memos.unshift({text,date:iso(addDays(0))});$('memoText').value='';data.draft='';persist();renderMemos();sfx.save();toast('Note saved');
 };
 // keep an unsaved draft if the page is closed
 $('memoText').value=data.draft||'';
@@ -1055,7 +1264,7 @@ function loadFields(){
 function changed(){persist();loadFields()}
 // change data, redraw, and offer to undo it
 function apply(message,change){
-  const old=clone(data);change();changed();renderEdit();
+  const old=clone(data);change();changed();renderEdit();sfx.save();
   toast(message,()=>{data=old;changed();renderEdit()});
 }
 function renderParts(){
@@ -1130,7 +1339,7 @@ $('export').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([JSON.stringify({tt,nobook,parts,rules,memos},null,2)],{type:'application/json'}));
   a.download='bagshift-backup.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  toast('Backup downloaded');
+  sfx.save();toast('Backup downloaded');
 };
 $('import').onclick=()=>$('file').click();
 const strings=a=>Array.isArray(a)&&a.every(x=>typeof x==='string');
@@ -1154,7 +1363,7 @@ $('reset').onclick=()=>apply('Original timetable restored',()=>data.tt=defaults(
 const PAGES=['pack','view','rem','memo','set'];
 seg('tabs',['Pack','Week','Reminders','Notes','Setup'],i=>{
   $('fab').hidden=![0,2].includes(i);
-  mark('tabs',i);PAGES.forEach((p,j)=>$(p).hidden=i!==j);
+  sfx.tab();mark('tabs',i);PAGES.forEach((p,j)=>$(p).hidden=i!==j);
   $('toast').classList.remove('show');
   if(i===0)buildPack();
   if(i===1)renderView();
@@ -1170,6 +1379,9 @@ function setMode(){$('pack').classList.toggle('one',data.mode===1);mark('mode',d
 const THEMES=['auto','light','dark'];
 function applyTheme(){const t=data.theme,r=document.documentElement;t==='light'||t==='dark'?r.dataset.theme=t:delete r.dataset.theme;mark('themeSeg',Math.max(0,THEMES.indexOf(t)))}
 seg('themeSeg',['Auto','Light','Dark'],i=>{data.theme=THEMES[i];persist();applyTheme()});
+seg('soundSeg',['On','Off'],i=>{data.sound=i===0;persist();mark('soundSeg',i);if(i===0){sfx.unlock();setTimeout(sfx.pop,60)}});
+mark('soundSeg',data.sound===false?1:0);
+$('testSound').onclick=()=>{sfx.unlock();if(data.sound===false){toast('Sound and vibration are off');return}setTimeout(sfx.bell,60)};
 seg('prev',LABEL,i=>pickDay('prev',i));
 seg('next',LABEL,i=>pickDay('next',i));
 seg('formats',FORMATS,i=>{format=i;renderView()});
