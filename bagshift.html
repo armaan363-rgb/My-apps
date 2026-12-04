@@ -666,19 +666,34 @@ nav{animation:navin .55s var(--ease) .1s both}
 
 <script>
 const DAYS=['MON','TUE','WED','THU','FRI','SAT'];
-const NAMES={MON:'Monday',TUE:'Tuesday',WED:'Wednesday',THU:'Thursday',FRI:'Friday',SAT:'Saturday'};
+const NAMES={
+MON:'Monday',TUE:'Tuesday',WED:'Wednesday',
+THU:'Thursday',FRI:'Friday',SAT:'Saturday'
+};
+
 const LABEL=DAYS.map(d=>d[0]+d.slice(1).toLowerCase());
-const SHORT={eng1:'English I',engi:'English I',english1:'English I',englishi:'English I',eng2:'English II',engii:'English II',english2:'English II',englishii:'English II',
-eng:'English',lib:'Library',hist:'History',his:'History',geo:'Geography',art:'Art',math:'Mathematics',maths:'Mathematics',mathematics:'Mathematics',
-hin:'Hindi',hindi:'Hindi',bio:'Biology',pbi:'Punjabi',pun:'Punjabi',punjabi:'Punjabi',game:'Games',games:'Games',gk:'General Knowledge',
-phy:'Physics',phe:'Physical Education',chem:'Chemistry',comp:'Computer',cs:'Computer Science',ll:'Language Lab',sst:'Social Studies',sci:'Science',san:'Sanskrit',evs:'Environmental Studies'};
+
+const SHORT={
+eng1:'English',engi:'English',english1:'English',englishi:'English',
+eng2:'English',engii:'English',english2:'English',englishii:'English',
+eng:'English',lib:'Library',hist:'History',his:'History',
+geo:'Geography',art:'Art',math:'Mathematics',maths:'Mathematics',
+mathematics:'Mathematics',hin:'Hindi',hindi:'Hindi',bio:'Biology',
+pbi:'Punjabi',pun:'Punjabi',punjabi:'Punjabi',game:'Games',
+games:'Games',gk:'General Knowledge',phy:'Physics',
+phe:'Physical Education',chem:'Chemistry',comp:'Computer',
+cs:'Computer Science',ll:'Language Lab',sst:'Social Studies',
+sci:'Science',san:'Sanskrit',evs:'Environmental Studies'
+};
+
 const DEFAULT={
-MON:'eng2,lib,hist,geo,art,maths,eng1,hindi,bio',
-TUE:'pbi,eng2,games,hist,geo,gk,maths,eng1,hindi',
-WED:'maths,pbi,eng2,phy,hist,chem,gk,maths,eng1',
-THU:'bio,maths,pbi,eng2,phy,comp,chem,hindi,maths',
-FRI:'hindi,bio,maths,pbi,eng2,phy,comp,chem,ll',
-SAT:'geo,hindi,maths,pbi,bio,eng1,phy,comp,chem'};
+MON:'eng,lib,hist,geo,art,maths,eng,hindi,bio',
+TUE:'pbi,eng,games,hist,geo,gk,maths,eng,hindi',
+WED:'maths,pbi,eng,phy,hist,chem,gk,maths,eng',
+THU:'bio,maths,pbi,eng,phy,comp,chem,hindi,maths',
+FRI:'hindi,bio,maths,pbi,eng,phy,comp,chem,ll',
+SAT:'geo,hindi,maths,pbi,bio,eng,phy,comp,chem'
+};
 const KEY='bagshift-v1';
 const $=id=>document.getElementById(id);
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
